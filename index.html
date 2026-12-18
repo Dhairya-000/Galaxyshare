@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10152f">
+<title>Galaxy Share</title>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<style>
+:root{--bg:#0b1024;--card:rgba(255,255,255,.09);--line:rgba(255,255,255,.14);--text:#f7f8ff;--muted:#b9c0dc;--a:#7c5cff;--b:#16c6d9;--danger:#ff647c}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Inter,system-ui,Arial,sans-serif;color:var(--text);background:radial-gradient(circle at 10% 10%,#26336b 0,transparent 35%),radial-gradient(circle at 90% 80%,#174c67 0,transparent 35%),linear-gradient(135deg,#090d20,#171637 55%,#082d3b);padding:24px}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:12px 16px;font-weight:700;color:white;background:linear-gradient(110deg,var(--a),#4e9cff)}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:rgba(255,255,255,.12);border:1px solid var(--line)}.danger{background:linear-gradient(110deg,#c9385a,#f06b73)}.wrap{max-width:1050px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:26px}.brand{display:flex;align-items:center;gap:12px}.logo{width:45px;height:45px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,#805cff,#12c9d7);font-size:23px}.brand h1{font-size:24px;margin:0}.brand p{margin:3px 0 0;color:var(--muted);font-size:13px}.panel{background:var(--card);border:1px solid var(--line);backdrop-filter:blur(18px);border-radius:22px;padding:24px;box-shadow:0 18px 55px #0003}.hero{text-align:center;padding:38px 24px;margin-bottom:18px}.hero h2{font-size:clamp(25px,5vw,38px);margin:0 0 10px}.hero p{color:var(--muted);margin:0 auto;max-width:600px;line-height:1.6}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel h3{margin:0 0 9px}.muted{color:var(--muted)}label{display:block;font-size:13px;color:var(--muted);margin:15px 0 7px}input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#080d20aa;color:white;outline:none}input:focus{border-color:#8d7aff}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.hidden{display:none!important}.status{margin-top:14px;color:var(--muted);font-size:13px;min-height:20px}.codebox{font-size:34px;letter-spacing:9px;font-weight:800;text-align:center;padding:16px;border-radius:16px;background:#070b1e88;border:1px dashed #8e83ff;margin:14px 0}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.roomgrid{display:grid;grid-template-columns:280px 1fr;gap:18px}.devices{display:flex;flex-direction:column;gap:9px;margin-top:15px}.device{display:flex;align-items:center;gap:10px;padding:11px;border-radius:13px;background:#ffffff0c;border:1px solid var(--line)}.dot{width:9px;height:9px;background:#41e6a0;border-radius:50%;box-shadow:0 0 12px #41e6a0}.chat{height:340px;overflow:auto;padding:12px;background:#060a1b77;border:1px solid var(--line);border-radius:15px;margin-bottom:12px}.bubble{max-width:90%;padding:11px 13px;border-radius:14px;background:#ffffff12;margin:8px 0;overflow-wrap:anywhere}.bubble.mine{margin-left:auto;background:#6654c966}.bubble small{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}.bubble a{color:#9feaff}.composer{display:flex;gap:9px}.composer input{flex:1}.filebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:13px}.filebar input{max-width:270px;padding:8px}.progress{height:7px;background:#ffffff1b;border-radius:99px;overflow:hidden;margin-top:8px}.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b));transition:width .15s}.notice{font-size:12px;color:var(--muted);line-height:1.5;margin-top:15px}.transfer{padding:10px;border:1px solid var(--line);border-radius:12px;margin-top:9px;font-size:13px}.transfer a{color:#a9f2ff}.footer{text-align:center;color:#aab2d0;font-size:12px;margin:24px 0 5px}
+@media(max-width:760px){body{padding:14px}.grid,.roomgrid{grid-template-columns:1fr}.hero{padding:28px 17px}.panel{padding:18px}.roomgrid{gap:12px}.chat{height:300px}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+ <div class="brand"><div class="logo">✦</div><div><h1>Galaxy Share</h1><p>Connect. Share. Anywhere.</p></div></div>
+ <button class="secondary" id="themeBtn">☀ / ☾</button>
+</header>
+
+<section id="home">
+ <div class="panel hero"><h2>Share across your devices</h2><p>Create a room, pair multiple phones or computers with one code, then send text and files directly between connected devices.</p></div>
+ <div class="grid">
+  <div class="panel">
+   <h3>＋ Create a sharing room</h3><p class="muted">Start a new room and invite other devices.</p>
+   <label>Your device name</label><input id="createName" maxlength="24" placeholder="e.g. My Phone">
+   <button id="createBtn" style="width:100%;margin-top:16px">Create room & get code</button>
+   <div id="created" class="hidden"><div class="codebox" id="roomCode">------</div><button class="secondary" id="copyCode" style="width:100%">Copy pairing code</button></div>
+   <div class="status" id="createStatus"></div>
+  </div>
+  <div class="panel">
+   <h3>⇄ Join a sharing room</h3><p class="muted">Enter the six-digit code shown on the other device.</p>
+   <label>Your device name</label><input id="joinName" maxlength="24" placeholder="e.g. Laptop">
+   <label>6-digit pairing code</label><input id="joinCode" inputmode="numeric" maxlength="6" placeholder="123456">
+   <button id="joinBtn" style="width:100%;margin-top:16px">Connect device</button>
+   <div class="status" id="joinStatus"></div>
+  </div>
+ </div>
+ <p class="notice">No account required. Your text and file contents travel over encrypted WebRTC data channels when a direct connection is available. The server coordinates pairing and does not store shared files.</p>
+</section>
+
+<section id="room" class="hidden">
+ <div class="toolbar"><div><div class="muted" style="font-size:12px">SHARING ROOM</div><div style="font-size:24px;font-weight:800;letter-spacing:3px" id="activeCode">------</div><div class="muted" id="connectionSummary">Connecting…</div></div><div class="row" style="flex:0 0 auto"><button class="secondary" id="copyRoomCode">Copy code</button><button class="danger" id="leaveBtn">Leave room</button></div></div>
+ <div class="roomgrid">
+  <aside class="panel"><h3>Devices <span class="muted" id="deviceCount"></span></h3><div class="muted" style="font-size:12px">Everyone in this room can share with everyone else.</div><div class="devices" id="devices"></div><div class="notice">Up to 8 devices per room. Keep this page open while sharing.</div></aside>
+  <main class="panel"><h3>Messages & files</h3><div class="chat" id="chat"></div>
+   <div class="composer"><input id="messageInput" maxlength="5000" placeholder="Write a message or paste a link…"><button id="sendText">Send</button></div>
+   <div class="filebar"><input type="file" id="fileInput" multiple><button id="sendFiles">Send selected files</button></div>
+   <div id="transferList"></div>
+   <div class="notice">Tip: For best results, keep both devices awake and on a stable network. Large transfers depend on browser memory and network quality.</div>
+  </main>
+ </div>
+</section>
+<div class="footer">Galaxy Share · Private device-to-device sharing</div>
+</div>
+
+<script>
+(() => {
+ const socket = io({transports:["websocket","polling"]});
+ const $ = id => document.getElementById(id);
+ const state = {code:null, selfId:null, name:"Device", peers:new Map(), pcs:new Map(), channels:new Map(), transfers:new Map(), incoming:new Map(), pendingBinary:new Map(), leaving:false};
+ const CHUNK_SIZE = 16 * 1024;
+ const HIGH_WATER = 1024 * 1024;
+ const LOW_WATER = 256 * 1024;
+ let activeTransfers = 0;
+
+ function status(id, msg){ $(id).textContent = msg; }
+ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+ function addMessage(name, text, mine=false, kind="text"){
+   const div=document.createElement("div"); div.className="bubble"+(mine?" mine":"");
+   const body=kind==="file"?text:escapeHtml(text).replace(/\n/g,"<br>").replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+   div.innerHTML=`<small>${escapeHtml(name)}${mine?" · you":""}</small>${body}`;
+   $("chat").appendChild(div); $("chat").scrollTop=$("chat").scrollHeight;
+ }
+ function renderDevices(){
+   const list=[{id:state.selfId,name:state.name,self:true},...Array.from(state.peers.values())];
+   $("deviceCount").textContent=`(${list.length})`;
+   $("devices").innerHTML=list.map(p=>`<div class="device"><span class="dot"></span><div><b>${escapeHtml(p.name)}${p.self?" (this device)":""}</b><div class="muted" style="font-size:11px">${p.self?"You":(state.channels.has(p.id)&&state.channels.get(p.id).readyState==="open"?"Connected":"Connecting…")}</div></div></div>`).join("");
+   $("connectionSummary").textContent=`${list.length} device${list.length===1?"":"s"} in room · ${state.channels.size} peer channel(s)`;
+ }
+ function signal(to,payload){socket.emit("signal",{code:state.code,target:to,payload});}
+ function createPeer(peer, initiator){
+   if(state.pcs.has(peer.id)) return state.pcs.get(peer.id);
+   const pc=new RTCPeerConnection({iceServers:[
+     {urls:"stun:stun.l.google.com:19302"},
+     {urls:"stun:stun.cloudflare.com:3478"}
+   ]});
+   state.pcs.set(peer.id,pc);
+   pc.onicecandidate=e=>{if(e.candidate)signal(peer.id,{type:"candidate",candidate:e.candidate});};
+   pc.onconnectionstatechange=()=>{
+     if(["failed","closed","disconnected"].includes(pc.connectionState)){
+       if(pc.connectionState!=="disconnected") cleanupPeer(peer.id);
+       renderDevices();
+     }
+   };
+   pc.ondatachannel=e=>attachChannel(peer.id,e.channel);
+   if(initiator){
+     const ch=pc.createDataChannel("galaxy-share",{ordered:true});
+     attachChannel(peer.id,ch);
+     pc.createOffer().then(offer=>pc.setLocalDescription(offer)).then(()=>signal(peer.id,{type:"description",description:pc.localDescription})).catch(console.error);
+   }
+   renderDevices();
+   return pc;
+ }
+ function attachChannel(peerId,ch){
+   state.channels.set(peerId,ch);
+   ch.binaryType="arraybuffer";
+   ch.bufferedAmountLowThreshold=LOW_WATER;
+   ch.onopen=()=>{renderDevices();};
+   ch.onclose=()=>{renderDevices();};
+   ch.onerror=e=>console.warn("Data channel error",e);
+   ch.onmessage=e=>receiveData(peerId,e.data);
+   renderDevices();
+ }
+ function cleanupPeer(id){
+   const pc=state.pcs.get(id); if(pc){try{pc.close();}catch{}}
+   state.pcs.delete(id);state.channels.delete(id);state.peers.delete(id);renderDevices();
+ }
+ async function onSignal(data){
+   const peer=state.peers.get(data.from); if(!peer)return;
+   const payload=data.payload; if(!payload)return;
+   let pc=state.pcs.get(data.from);
+   if(payload.type==="description"){
+     if(!pc)pc=createPeer(peer,false);
+     await pc.setRemoteDescription(payload.description);
+     if(payload.description.type==="offer"){
+       const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
+       signal(data.from,{type:"description",description:pc.localDescription});
+     }
+   }else if(payload.type==="candidate"){
+     if(pc){try{await pc.addIceCandidate(payload.candidate);}catch(err){console.warn(err);}}
+   }
+ }
+ function setRoom(code,selfId,peers){
+   state.code=code;state.selfId=selfId;state.peers.clear();
+   peers.forEach(p=>state.peers.set(p.id,p));
+   $("home").classList.add("hidden");$("room").classList.remove("hidden");
+   $("activeCode").textContent=code;renderDevices();
+   // The joining device initiates all links to already-present peers.
+   peers.forEach(p=>createPeer(p,true));
+ }
+ function showHome(){
+   $("room").classList.add("hidden");$("home").classList.remove("hidden");
+   $("created").classList.add("hidden");
+ }
+ function disconnectRoom(){
+   if(!state.code)return;
+   state.leaving=true;socket.emit("leave_room",{code:state.code});
+   for(const id of Array.from(state.pcs.keys()))cleanupPeer(id);
+   state.code=null;state.selfId=null;state.peers.clear();state.channels.clear();state.pcs.clear();
+   state.transfers.clear();state.incoming.clear();state.leaving=false;showHome();
+ }
+ socket.on("connect",()=>{});
+ socket.on("connect_error",()=>{status("joinStatus","Cannot reach the sharing server. Please refresh and try again.");});
+ socket.on("room_created",d=>{state.name=$("createName").value.trim()||"Device";setRoom(d.code,d.self_id,d.peers);$("created").classList.remove("hidden");$("roomCode").textContent=d.code;});
+ socket.on("room_joined",d=>{state.name=$("joinName").value.trim()||"Device";setRoom(d.code,d.self_id,d.peers);status("joinStatus","Connected to room.");});
+ socket.on("join_error",d=>status("joinStatus",d.message));
+ socket.on("peer_joined",p=>{state.peers.set(p.id,p);renderDevices();});
+ socket.on("peer_left",p=>{cleanupPeer(p.id);addMessage("Galaxy Share",`${p.name} left the room.`);});
+ socket.on("signal",onSignal);
+
+ $("createBtn").onclick=()=>{if(!socket.connected){status("createStatus","Connecting to server…");return;}state.name=$("createName").value.trim()||"Device";socket.emit("create_room",{name:state.name});status("createStatus","Creating room…");};
+ $("joinBtn").onclick=()=>{const code=$("joinCode").value.replace(/\D/g,"");if(code.length!==6){status("joinStatus","Enter a valid 6-digit code.");return;}if(!socket.connected){status("joinStatus","Connecting to server…");return;}state.name=$("joinName").value.trim()||"Device";socket.emit("join_room",{code,name:state.name});status("joinStatus","Joining room…");};
+ $("copyCode").onclick=$("copyRoomCode").onclick=async()=>{const code=state.code||$("roomCode").textContent;try{await navigator.clipboard.writeText(code);status("createStatus","Pairing code copied.");}catch{status("createStatus","Your code is "+code);}};
+ $("leaveBtn").onclick=disconnectRoom;
+ $("sendText").onclick=sendText;
+ $("messageInput").onkeydown=e=>{if(e.key==="Enter")sendText();};
+ function sendText(){
+   const text=$("messageInput").value.trim();if(!text||!state.code)return;
+   const packet={kind:"text",name:state.name,text};
+   let sent=0;for(const ch of state.channels.values()){if(ch.readyState==="open"){ch.send(JSON.stringify(packet));sent++;}}
+   addMessage(state.name,text,true);$("messageInput").value="";
+   if(!sent)addMessage("Galaxy Share","No peer connection is ready yet. Wait a moment and try again.");
+ }
+ function addTransfer(label, detail){
+   const el=document.createElement("div");el.className="transfer";el.innerHTML=`<div>${escapeHtml(label)}</div><div class="muted" data-detail>${escapeHtml(detail)}</div><div class="progress"><span></span></div>`;
+   $("transferList").prepend(el);return el;
+ }
+ function setProgress(el,pct,detail){el.querySelector(".progress span").style.width=Math.max(0,Math.min(100,pct))+"%";el.querySelector("[data-detail]").textContent=detail;}
+ async function sendFiles(){
+   const files=Array.from($("fileInput").files||[]);if(!files.length||!state.code)return;
+   const openPeers=Array.from(state.channels.entries()).filter(([,ch])=>ch.readyState==="open");
+   if(!openPeers.length){addMessage("Galaxy Share","No connected devices are ready to receive files.");return;}
+   for(const file of files){
+     const id=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
+     const targets=openPeers.map(([peerId])=>peerId);
+     const el=addTransfer("Sending "+file.name,`0% · ${targets.length} device(s)`);
+     const meta={kind:"file-start",id,name:file.name,size:file.size,mime:file.type||"application/octet-stream",from:state.name};
+     const active=targets.filter(peerId=>{const ch=state.channels.get(peerId);if(!ch||ch.readyState!=="open")return false;ch.send(JSON.stringify(meta));return true;});
+     if(!active.length)continue;
+     let offset=0;
+     try{
+       while(offset<file.size){
+         const chunk=file.slice(offset,offset+CHUNK_SIZE);
+         const buffer=await chunk.arrayBuffer();
+         for(const peerId of active){
+           const ch=state.channels.get(peerId);
+           if(!ch||ch.readyState!=="open")continue;
+           while(ch.bufferedAmount>HIGH_WATER)await new Promise(resolve=>setTimeout(resolve,30));
+           ch.send(JSON.stringify({kind:"file-chunk",id,offset,total:file.size}));
+           ch.send(buffer);
+         }
+         offset+=buffer.byteLength;
+         setProgress(el,Math.round(offset/file.size*100),`${Math.round(offset/file.size*100)}% · ${active.length} device(s)`);
+       }
+       active.forEach(peerId=>{const ch=state.channels.get(peerId);if(ch&&ch.readyState==="open")ch.send(JSON.stringify({kind:"file-end",id}));});
+       setProgress(el,100,"Sent to connected devices.");
+     }catch(err){setProgress(el,0,"Transfer interrupted: "+err.message);}
+   }
+   $("fileInput").value="";
+ }
+ $("sendFiles").onclick=sendFiles;
+
+ function receiveData(peerId,data){
+   if(typeof data==="string"){
+     let packet;try{packet=JSON.parse(data);}catch{return;}
+     const peer=state.peers.get(peerId);const sender=peer?peer.name:"Device";
+     if(packet.kind==="text"){addMessage(packet.name||sender,packet.text||"");}
+     else if(packet.kind==="file-start"){
+       const key=peerId+":"+packet.id;
+       state.incoming.set(key,{meta:packet,chunks:[],received:0,expectedOffset:0});
+       const el=addTransfer("Receiving "+packet.name,"0% · from "+(packet.from||sender));
+       state.incoming.get(key).element=el;
+     }else if(packet.kind==="file-chunk"){
+       state.pendingBinary.set(peerId,packet.id);
+     }else if(packet.kind==="file-end"){
+       finishIncoming(packet.id);
+     }
+   }else{
+     // A binary chunk follows its file-chunk metadata packet on the ordered channel.
+     const incomingId=state.pendingBinary.get(peerId);
+     if(!incomingId)return;
+     state.pendingBinary.delete(peerId);
+     const item=state.incoming.get(peerId+":"+incomingId);
+     if(!item)return;
+     item.chunks.push(data);item.received+=data.byteLength;
+     const pct=item.meta.size?Math.round(item.received/item.meta.size*100):100;
+     setProgress(item.element,pct,`${pct}% received`);
+     if(item.received>=item.meta.size)finishIncomingByItem(item);
+   }
+ }
+ function finishIncoming(id){
+   for(const [key,item] of state.incoming.entries()){if(item.meta.id===id){finishIncomingByItem(item);state.incoming.delete(key);}}
+ }
+ function finishIncomingByItem(item){
+   if(item.done)return;item.done=true;
+   const blob=new Blob(item.chunks,{type:item.meta.mime});
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement("a");a.href=url;a.download=item.meta.name;a.textContent="Download "+item.meta.name;
+   item.element.querySelector("[data-detail]").replaceChildren(a);
+   item.element.querySelector(".progress span").style.width="100%";
+   addMessage(item.meta.from||"Device",`Shared a file: ${item.meta.name}`);
+   for(const [key,value] of state.incoming.entries()){if(value===item)state.incoming.delete(key);}
+   setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
+ }
+
+ $("themeBtn").onclick=()=>{
+   const light=document.body.dataset.light==="yes";
+   if(!light){document.body.dataset.light="yes";document.body.style.background="linear-gradient(135deg,#e8eaff,#d9f8ff)";document.body.style.color="#17203b";document.querySelectorAll(".panel").forEach(x=>{x.style.background="rgba(255,255,255,.78)";x.style.color="#17203b";});document.querySelectorAll("input").forEach(x=>{x.style.color="#17203b";x.style.background="#ffffffcc";});}
+   else{document.body.dataset.light="no";document.body.style.background="";document.body.style.color="";document.querySelectorAll(".panel").forEach(x=>{x.style.background="";x.style.color="";});document.querySelectorAll("input").forEach(x=>{x.style.color="";x.style.background="";});}
+ };
+ window.addEventListener("beforeunload",()=>{if(state.code)socket.emit("leave_room",{code:state.code});});
+})();
+</script>
+</body>
+</html>
